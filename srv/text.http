@@ -1,0 +1,32 @@
+
+GET http://localhost:4004/service/bookstoreService/books?$filter=STOCK gt 100 HTTP/1.1
+# Authorization: Basic employee@system.com:dummy-pass
+####
+
+GET http://localhost:4004/service/bookstoreService/Authors HTTP/1.1
+# Authorization: Basic manager@system.com dummy-pass
+####
+
+
+POST http://localhost:4004/service/bookstoreService/books HTTP/1.1
+# Authorization: Basic manager@system.com:dummy-pass
+ Content-Type: application/json
+
+ {
+        "title" : "Book -6",
+        "description" : "test of book -6",
+        "price" :60,
+        "STOCK" : 600
+ }
+
+####
+
+POST http://localhost:4004/service/bookstoreService/books HTTP/1.1
+ Content-Type: application/json
+ 
+  {
+        "title" : "CAP with price",
+        "description" : "Certificate",
+        "price" : 100,
+        "STOCK" : 170
+ }

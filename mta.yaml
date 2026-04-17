@@ -1,96 +1,139 @@
 _schema-version: 3.3.0
 ID: bookstore
+description: A simple CAP project.
 version: 1.0.0
-description: "A simple CAP project."
+modules:
+- name: bookstore-srv
+  type: nodejs
+  path: gen/srv
+  requires:
+  - name: bookstore-auth
+  - name: bookstore-db
+  - name: bookstore-connectivity
+  - name: bookstore-destination
+  - name: bookstore-logging
+  provides:
+  - name: srv-api
+    properties:
+      srv-url: ${default-url}
+  parameters:
+    buildpack: nodejs_buildpack
+    instances: 1
+  build-parameters:
+    builder: npm-ci
+- name: bookstore-db-deployer
+  type: hdb
+  path: gen/db
+  requires:
+  - name: bookstore-db
+  parameters:
+    buildpack: nodejs_buildpack
+- name: bookstore-app-deployer
+  type: com.sap.application.content
+  path: gen
+  requires:
+  - name: bookstore-auth
+  - name: srv-api
+  - name: bookstore-html5-repo-host
+    parameters:
+      config:
+        HTML5Runtime_enabled: true
+      content-target: true
+  build-parameters:
+    build-result: app/
+    requires:
+    - artifacts:
+      - comtrailproject1forauthors.zip
+      name: comtrailproject1forauthors
+      target-path: app/
+
+    parameters:
+    content:
+    instance:
+    destinations:
+    - Authentication: OAuth2UserTokenExhange
+      Name: srv-api
+      TokenServiceInstanceName: bookstore-auth
+      TokenServiceKeyName: bookstore-auth-key
+      URL: ~{srv-api/srv-url}
+      ServiceInstanceName: bookstore-html5-repo-host
+      ServiceKeyName: bookstore-html5-repo-host-key
+      sap.cloud.service: bookstore
+    - Authentication: OAuth2UserTokenExhange
+      Name: bookstore-auth
+      ServiceInstanceName: bookstore-auth
+      ServiceKeyName: bookstore-auth-key
+    existing_destinations_policy: update
+  
+    build-parameters:
+    no-source: true
+    
+- name: comtrailproject1forauthors
+  type: html5
+  path: app/project1_for_authors
+  build-parameters:
+    build-result: dist
+    builder: custom
+    commands:
+    - npm install
+    - npm run build:cf
+    supported-platforms: []
+resources:
+- name: bookstore-auth
+  type: org.cloudfoundry.managed-service
+  parameters:
+    config:
+      oauth2-configuration:
+        credential-types:
+        - binding-secret
+        - x509
+      tenant-mode: dedicated
+      xsappname: bookstore-${org}-${space}
+    path: ./xs-security.json
+    service: xsuaa
+    service-plan: application
+- name: bookstore-db
+  type: com.sap.xs.hdi-container
+  parameters:
+    service: hana
+    service-plan: hana-free
+- name: bookstore-connectivity
+  type: org.cloudfoundry.managed-service
+  parameters:
+    service: connectivity
+    service-plan: lite
+- name: bookstore-destination
+  type: org.cloudfoundry.managed-service
+  parameters:
+    config:
+      HTML5Runtime_enabled: true
+      init_data:
+        instance:
+          destinations:
+          - Authentication: NoAuthentication
+            Name: ui5
+            ProxyType: Internet
+            Type: HTTP
+            URL: https://ui5.sap.com
+          existing_destinations_policy: update
+    service: destination
+    service-plan: lite
+- name: bookstore-html5-repo-host
+  type: org.cloudfoundry.managed-service
+  parameters:
+    service: html5-apps-repo
+    service-plan: app-host
+- name: bookstore-logging
+  type: org.cloudfoundry.managed-service
+  parameters:
+    service: application-logs
+    service-plan: lite
 parameters:
-  enable-parallel-deployments: true
   deploy_mode: html5-repo
+  enable-parallel-deployments: true
 build-parameters:
   before-all:
-    - builder: custom
-      commands:
-        - npm ci
-        - npx cds build --production
-modules:
-  - name: bookstore-srv
-    type: nodejs
-    path: gen/srv
-    parameters:
-      instances: 1
-      buildpack: nodejs_buildpack
-    build-parameters:
-      builder: npm-ci
-    provides:
-      - name: srv-api # required by consumers of CAP services (e.g. approuter)
-        properties:
-          srv-url: ${default-url}
-    requires:
-      - name: bookstore-auth
-      - name: bookstore-db
-      - name: bookstore-connectivity
-      - name: bookstore-destination
-      - name: bookstore-logging
-
-  - name: bookstore-db-deployer
-    type: hdb
-    path: gen/db
-    parameters:
-      buildpack: nodejs_buildpack
-    requires:
-      - name: bookstore-db
-
-  - name: bookstore-app-deployer
-    type: com.sap.application.content
-    path: gen
-    requires:
-      - name: bookstore-auth
-      - name: srv-api
-      - name: bookstore-html5-repo-host
-        parameters:
-          content-target: true
-          config:
-            HTML5Runtime_enabled: true
-    build-parameters:
-      build-result: app/
-      requires:
-
-resources:
-  - name: bookstore-auth
-    type: org.cloudfoundry.managed-service
-    parameters:
-      service: xsuaa
-      service-plan: application
-      path: ./xs-security.json
-      config:
-        xsappname: bookstore-${org}-${space}
-        tenant-mode: dedicated
-        oauth2-configuration:
-          credential-types:
-            - "binding-secret"
-            - "x509"
-  - name: bookstore-db
-    type: com.sap.xs.hdi-container
-    parameters:
-      service: hana
-      service-plan: hana-free
-  - name: bookstore-connectivity
-    type: org.cloudfoundry.managed-service
-    parameters:
-      service: connectivity
-      service-plan: lite
-  - name: bookstore-destination
-    type: org.cloudfoundry.managed-service
-    parameters:
-      service: destination
-      service-plan: lite
-
-  - name: bookstore-html5-repo-host
-    type: org.cloudfoundry.managed-service
-    parameters:
-      service: html5-apps-repo
-      service-plan: app-host
-  - name: bookstore-logging
-    type: org.cloudfoundry.managed-service
-    parameters:
-      service: application-logs
-      service-plan: lite
+  - builder: custom
+    commands:
+    - npm ci
+    - npx cds build --production

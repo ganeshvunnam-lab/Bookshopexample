@@ -1,5 +1,5 @@
 
-GET http://localhost:4004/service/bookstoreService/books?$filter=STOCK gt 100 HTTP/1.1
+GET http://localhost:4004/service/bookstoreService/books HTTP/1.1
 # Authorization: Basic employee@system.com:dummy-pass
 ####
 
@@ -30,3 +30,16 @@ POST http://localhost:4004/service/bookstoreService/books HTTP/1.1
         "price" : 100,
         "STOCK" : 170
  }
+
+### get Stock Function
+
+ GET http://localhost:4004/service/bookstoreService/books(ID='3a47b086-d174-4f34-b868-95d9204694fa',IsActiveEntity=true)/getStock HTTP/1.1
+
+
+### Add stock from 
+ POST http://localhost:4004/service/bookstoreService/books(ID='3a47b086-d174-4f34-b868-95d9204694fa',IsActiveEntity=true)/addStock HTTP/1.1
+Content-Type: application/json
+
+{
+       "quantity" :3
+}

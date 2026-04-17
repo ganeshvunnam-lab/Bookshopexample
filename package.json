@@ -5,36 +5,49 @@
   "dependencies": {
     "@cap-js/hana": "^2",
     "@sap/cds": "^9",
+    "@sap/hdi-deploy": "^5.6.1",
     "@sap/xssec": "^4",
-    "express": "^4"
+    "express": "^4",
+    "hdb": "^2.27.1"
   },
   "devDependencies": {
     "@cap-js/sqlite": "^2",
-    "@sap/cds-dk": "^9"
+    "@sap/cds-dk": "^9",
+    "cds-plugin-ui5": "^0.13.0",
+    "rimraf": "^5.0.5",
+    "mbt": "^1.2.29"
   },
   "scripts": {
-    "start": "cds-serve"
+    "start": "cds-serve",
+    "watch-project1_for_authors": "cds watch --open comtrail.project1forauthors/index.html?sap-ui-xx-viewCache=false --livereload false",
+    "undeploy": "cf undeploy bookstore --delete-services --delete-service-keys --delete-service-brokers",
+    "build": "rimraf resources mta_archives && mbt build --mtar archive",
+    "deploy": "cf deploy mta_archives/archive.mtar --retries 1"
   },
   "private": true,
   "cds": {
     "requires": {
       "[production]": {
-        "auth": "xsuaa"
+        "auth": "xsuaa",
+        "db": "hana"
       },
-      
-        "auth": "dummy",
-        
-        "users": {  
-                  "manager@system.com": { "password": "dummy-pass", 
-                                          "roles":["Manager_Role"]},
-                  "employee@system.com": { "password": "dummy-pass", 
-                                          "roles":["Employee_Role"]}                                                          
-                                        },
-      "db" : { "kind": "sqlite", "credentials": { "url": "db.sqlite" } },
+      "db": {
+        "kind": "sqlite",
+        "credentials": {
+          "url": "db.sqlite"
+        }
+      },
+      "auth": "dummy",
       "connectivity": true,
       "destinations": true,
       "html5-repo": true,
       "application-logging": true
     }
-  }
+  },
+  "workspaces": [
+    "app/*"
+  ],
+  "sapux": [
+    "app/project1_for_authors"
+  ]
 }
